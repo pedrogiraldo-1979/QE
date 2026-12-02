@@ -37,6 +37,8 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(true);
+  const [targetLoadAttempt, setTargetLoadAttempt] = useState(0);
+  const [targetLoadFailed, setTargetLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const savingRef = useRef(false);
@@ -53,6 +55,8 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
 
     async function loadTargets() {
       setLoading(true);
+      setTargetLoadFailed(false);
+      setMessage(null);
 
       try {
         const [companiesResult, prospectsResult] = await Promise.all([
@@ -66,7 +70,8 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
 
         if (!active) return;
         if (companiesResult.error || prospectsResult.error) {
-          setMessage(companiesResult.error?.message || prospectsResult.error?.message || "No pudimos cargar clientes y prospectos.");
+          setTargetLoadFailed(true);
+          setMessage("No pudimos cargar clientes y prospectos. Intenta de nuevo.");
           return;
         }
 
@@ -77,7 +82,10 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
           ),
         );
       } catch {
-        if (active) setMessage("No pudimos cargar clientes y prospectos. Intenta de nuevo.");
+        if (active) {
+          setTargetLoadFailed(true);
+          setMessage("No pudimos cargar clientes y prospectos. Intenta de nuevo.");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -87,7 +95,7 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
     return () => {
       active = false;
     };
-  }, [supabase]);
+  }, [supabase, targetLoadAttempt]);
 
   const selectedTarget = useMemo(() => targets.find((target) => target.key === targetKey) || null, [targets, targetKey]);
   const suggestedTargets = useMemo(() => filterActivityTargets(targets, targetSearch), [targets, targetSearch]);
@@ -115,7 +123,7 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
         : await supabase.from("activities").insert(operation.payload);
 
       if (error) {
-        setMessage(error.message);
+        setMessage("No se pudo crear la actividad. Intenta de nuevo.");
         return;
       }
 
@@ -154,6 +162,16 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
       </div>
 
       {message ? <div className="alert alert-info" role="status" aria-live="polite">{message}</div> : null}
+      {targetLoadFailed ? (
+        <button
+          className="btn btn-secondary"
+          type="button"
+          onClick={() => setTargetLoadAttempt((attempt) => attempt + 1)}
+          disabled={loading || saving}
+        >
+          Reintentar carga
+        </button>
+      ) : null}
 
       <form className="activity-form add-activity-form" onSubmit={handleSubmit}>
         <div className="form-grid">
