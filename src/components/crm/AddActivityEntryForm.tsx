@@ -51,6 +51,8 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     let active = true;
 
     async function loadTargets() {
@@ -95,7 +97,7 @@ export default function AddActivityEntryForm({ isOpen, onClose, supabase }: AddA
     return () => {
       active = false;
     };
-  }, [supabase, targetLoadAttempt]);
+  }, [isOpen, supabase, targetLoadAttempt]);
 
   const selectedTarget = useMemo(() => targets.find((target) => target.key === targetKey) || null, [targets, targetKey]);
   const suggestedTargets = useMemo(() => filterActivityTargets(targets, targetSearch), [targets, targetSearch]);

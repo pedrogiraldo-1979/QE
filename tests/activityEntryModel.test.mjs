@@ -13,6 +13,12 @@ import {
 
 const repositoryRoot = fileURLToPath(new URL("..", import.meta.url));
 
+test("carga destinatarios al abrir el formulario y conserva el reintento", async () => {
+  const form = await read("src/components/crm/AddActivityEntryForm.tsx");
+  assert.match(form, /if \(!isOpen\) return;\s*let active = true;\s*async function loadTargets/);
+  assert.match(form, /void loadTargets\(\);[\s\S]*?\}, \[isOpen, supabase, targetLoadAttempt\]\);/);
+});
+
 async function read(relativePath) {
   return readFile(path.join(repositoryRoot, relativePath), "utf8");
 }
